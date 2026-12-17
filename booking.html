@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Travel — Брондауды растау және Тарихы</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f7f6;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 650px;
+      margin: 30px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    h1, h2 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    .summary-box {
+      background: #eef9f5;
+      padding: 15px 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border-left: 5px solid #2ecc71;
+    }
+    .summary-box p {
+      margin: 6px 0;
+      font-size: 14px;
+      color: #333;
+    }
+    .receipt-box {
+      background: #e8f8f0;
+      border: 1px solid #27ae60;
+      padding: 15px 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #34495e;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-size: 14px;
+    }
+    .field-error {
+      color: #c0392b;
+      font-size: 12px;
+      margin-top: 4px;
+      min-height: 16px;
+    }
+    .btn-container {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .btn-confirm { background: #27ae60; color: white; }
+    .btn-confirm:hover { background: #219653; }
+    .btn-back { background: #95a5a6; color: white; }
+    .btn-back:hover { background: #7f8c8d; }
+    .history-section {
+      margin-top: 30px;
+      border-top: 2px solid #eee;
+      padding-top: 20px;
+    }
+    .history-item {
+      background: #fdfefe;
+      border: 1px solid #ddd;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Брондауды рәсімдеу</h1>
+
+    <div id="receiptArea"></div>
+    <div class="summary-box" id="summaryBox"></div>
+
+    <div id="customerForm">
+      <div class="form-group">
+        <label for="fullName">Аты-жөніңіз:</label>
+        <input type="text" id="fullName" placeholder="Мысалы: Арман Серіков">
+        <div class="field-error" id="nameError"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Телефон номеріңіз:</label>
+        <input type="tel" id="phone" placeholder="+7 (700) 000-00-00">
+        <div class="field-error" id="phoneError"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="channel">Хабарламаны қайда жіберу керек:</label>
+        <select id="channel">
+          <option value="SMS">SMS</option>
+          <option value="WhatsApp">WhatsApp</option>
+          <option value="Telegram">Telegram</option>
+        </select>
+      </div>
+
+      <div class="btn-container">
+        <button class="btn-back" id="backBtn">Артқа қайту</button>
+        <button class="btn-confirm" id="confirmBtn">Брондауды растау</button>
+      </div>
+    </div>
+
+    <div class="history-section">
+      <h2>Брондар тарихы</h2>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    class Utils {
+      static escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[m]);
+      }
+      static formatMoney(num) {
+        return Math.round(num).toLocaleString('ru-RU');
+      }
+      static isValidPhone(phone) {
+        const digits = phone.replace(/\D/g, '');
+        return digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'));
+      }
+    }
+
+    /* ======================== SINGLETON ======================== */
+    class BookingRepository {
+      static #instance = null;
+      static #DRAFT_KEY = 'smartTravelDraft';
+      static #HISTORY_KEY = 'smartTravelHistory';
+
+      constructor() {
+        if (BookingRepository.#instance) {
+          throw new Error('Use BookingRepository.getInstance()');
+        }
+      }
+      static getInstance() {
+        if (!BookingRepository.#instance) {
+          BookingRepository.#instance = new BookingRepository();
+        }
+        return BookingRepository.#instance;
+      }
+      getDraft() {
+        return JSON.parse(localStorage.getItem(BookingRepository.#DRAFT_KEY) || 'null');
+      }
+      clearDraft() {
+        localStorage.removeItem(BookingRepository.#DRAFT_KEY);
+      }
+      getAll() {
+        return JSON.parse(localStorage.getItem(BookingRepository.#HISTORY_KEY) || '[]');
+      }
+      save(record) {
+        const list = this.getAll();
+        list.push(record);
+        localStorage.setItem(BookingRepository.#HISTORY_KEY, JSON.stringify(list));
+      }
+    }
+
+    /* ======================== FACADE ======================== */
+    class SmartTravelBookingFacade {
+      constructor() {
+        this.repo = BookingRepository.getInstance();
+      }
+      getDraft() {
+        return this.repo.getDraft();
+      }
+      getHistory() {
+        return this.repo.getAll();
+      }
+      confirmBooking(name, phone, channel) {
+        const errors = {};
+        if (!name || name.length < 2) errors.name = 'Аты-жөніңізді толық енгізіңіз';
+        if (!Utils.isValidPhone(phone)) errors.phone = 'Формат: +7 немесе 8 және 10 цифр';
+        if (Object.keys(errors).length) return { ok: false, errors };
+
+        const draft = this.repo.getDraft();
+        if (!draft) return { ok: false, errors: { name: 'Брон деректері табылмады. Басты бетке қайтыңыз.' } };
+
+        const extraLabels = { transfer: 'VIP трансфер', insurance: 'Сақтандыру', guide: 'Экскурсия гиді' };
+        const record = {
+          ...draft,
+          name,
+          phone,
+          channel,
+          extrasText: draft.services.length ? draft.services.map(s => extraLabels[s]).join(', ') : 'Жоқ',
+          time: new Date().toLocaleString('kk-KZ')
+        };
+
+        this.repo.save(record);
+        this.repo.clearDraft();
+        return { ok: true, record };
+      }
+    }
+
+    /* ======================== PAGE INIT ======================== */
+    const facade = new SmartTravelBookingFacade();
+    const summaryBox = document.getElementById('summaryBox');
+    const receiptArea = document.getElementById('receiptArea');
+    const customerForm = document.getElementById('customerForm');
+    const draft = facade.getDraft();
+
+    const extraLabels = { transfer: 'VIP трансфер', insurance: 'Сақтандыру', guide: 'Экскурсия гиді' };
+
+    if (draft) {
+      summaryBox.innerHTML = `
+        <p><b>Таңдалған бағыт:</b> ${Utils.escapeHtml(draft.tourName)}</p>
+        <p><b>Сапар күні:</b> ${Utils.escapeHtml(draft.date)}</p>
+        <p><b>Саяхатшылар саны:</b> ${draft.travelers} адам</p>
+        <p><b>Жеңілдік:</b> ${Utils.escapeHtml(draft.discountLabel)}</p>
+        <p><b>Қосымша қызметтер:</b> ${draft.services.length ? Utils.escapeHtml(draft.services.map(s => extraLabels[s]).join(', ')) : 'Жоқ'}</p>
+        <p><b>Төлем түрі:</b> ${Utils.escapeHtml(draft.payment)}</p>
+        <p><b>Жалпы төлем:</b> <span style="color:#27ae60;font-weight:bold;font-size:16px;">${Utils.formatMoney(draft.price)} ₸</span></p>
+      `;
+    } else {
+      summaryBox.innerHTML = `<p style="color:#c0392b;">Деректер табылмады. Басты бетке қайтып, тур таңдаңыз.</p>`;
+      customerForm.style.display = 'none';
+    }
+
+    document.getElementById('backBtn').addEventListener('click', () => {
+      window.location.href = 'index.html';
+    });
+
+    document.getElementById('confirmBtn').addEventListener('click', () => {
+      const name = document.getElementById('fullName').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const channel = document.getElementById('channel').value;
+
+      const res = facade.confirmBooking(name, phone, channel);
+      document.getElementById('nameError').textContent = res.errors?.name || '';
+      document.getElementById('phoneError').textContent = res.errors?.phone || '';
+      if (!res.ok) return;
+
+      const r = res.record;
+      receiptArea.innerHTML = `
+        <div class="receipt-box">
+          <p><b>Брондау сәтті расталды!</b></p>
+          <p><b>Тұтынушы:</b> ${Utils.escapeHtml(r.name)} (${Utils.escapeHtml(r.phone)})</p>
+          <p><b>Бағыт:</b> ${Utils.escapeHtml(r.tourName)} | <b>Күні:</b> ${Utils.escapeHtml(r.date)}</p>
+          <p><b>Төлем сомасы:</b> <b>${Utils.formatMoney(r.price)} ₸</b></p>
+          <p><b>Хабарлама арнасы:</b> ${Utils.escapeHtml(r.channel)}</p>
+        </div>
+      `;
+      summaryBox.style.display = 'none';
+      customerForm.style.display = 'none';
+      loadHistory();
+    });
+
+    function loadHistory() {
+      const historyList = document.getElementById('historyList');
+      const history = facade.getHistory();
+
+      if (history.length === 0) {
+        historyList.innerHTML = `<p style="color:#777;text-align:center;">Әзірге брондар жоқ.</p>`;
+        return;
+      }
+
+      historyList.innerHTML = [...history].reverse().map((item, idx) => `
+        <div class="history-item">
+          <p><b>${idx + 1}. Бағыт:</b> ${Utils.escapeHtml(item.tourName)} (${Utils.escapeHtml(item.date)})</p>
+          <p><b>Аты-жөні:</b> ${Utils.escapeHtml(item.name)} | <b>Тел:</b> ${Utils.escapeHtml(item.phone)}</p>
+          <p><b>Қызметтер:</b> ${Utils.escapeHtml(item.extrasText)} | <b>Төлем:</b> ${Utils.escapeHtml(item.payment)}</p>
+          <p><b>Сомасы:</b> <span style="color:#27ae60;font-weight:bold;">${Utils.formatMoney(item.price)} ₸</span> [${Utils.escapeHtml(item.time)}]</p>
+        </div>
+      `).join('');
+    }
+
+    loadHistory();
+  </script>
+</body>
+</html>

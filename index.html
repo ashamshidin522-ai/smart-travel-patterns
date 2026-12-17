@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Travel - Тур Таңдау (6 GoF паттерні)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f7f6;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 950px;
+      margin: 0 auto;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    h1, h2 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+    .card {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-media {
+      height: 130px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0;
+    }
+    .card-body {
+      padding: 12px;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card h3 {
+      margin: 0 0 5px 0;
+      color: #34495e;
+      font-size: 15px;
+    }
+    .card p {
+      font-size: 12px;
+      color: #666;
+      margin: 0;
+    }
+    .price {
+      font-weight: bold;
+      color: #e67e22;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #34495e;
+    }
+    select, input[type="date"], input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-size: 14px;
+    }
+    .checkbox-group, .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #f9f9f9;
+      padding: 12px;
+      border-radius: 6px;
+      border: 1px solid #eee;
+    }
+    .checkbox-group label, .radio-group label {
+      font-weight: normal;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .field-error {
+      color: #c0392b;
+      font-size: 12px;
+      margin-top: 4px;
+      min-height: 16px;
+    }
+    .result-box {
+      background: #eef9f5;
+      padding: 15px;
+      border-radius: 6px;
+      margin-top: 20px;
+      border-left: 5px solid #2ecc71;
+    }
+    .currency-row {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #b7e4c7;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+    .currency-row select {
+      width: auto;
+      padding: 6px 10px;
+    }
+    .total {
+      font-size: 20px;
+      font-weight: bold;
+      color: #27ae60;
+      margin-bottom: 6px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #3498db;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+    button:hover { background: #2980b9; }
+    .patterns-note {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #555;
+      background: #f8f9fa;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 10px 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Smart Travel — Тур Таңдау</h1>
+
+    <div class="cards" id="cards-container"></div>
+
+    <div class="form-group">
+      <label for="destination">Саяхаттайтын елді/қаланы таңдаңыз:</label>
+      <select id="destination"></select>
+    </div>
+
+    <div class="form-group">
+      <label for="startDate">Басталатын күні:</label>
+      <input type="date" id="startDate">
+      <div class="field-error" id="dateError"></div>
+    </div>
+
+    <div class="form-group">
+      <label for="travelers">Саяхатшылар саны (1–10 адам):</label>
+      <input type="number" id="travelers" value="1" min="1" max="10" step="1">
+      <div class="field-error" id="travelersError"></div>
+    </div>
+
+    <div class="form-group">
+      <label for="discountType">Жеңілдік (Strategy паттерні):</label>
+      <select id="discountType">
+        <option value="none">Жеңілдік жоқ</option>
+        <option value="vip">VIP клиент (-10%)</option>
+        <option value="seasonal">Маусымдық (-5%)</option>
+        <option value="group">Топтық (-12%, 5+ адам)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Қосымша қызметтер (Decorator паттерні):</label>
+      <div class="checkbox-group">
+        <label><input type="checkbox" class="extra-service" value="transfer"> VIP трансфер (аэропорттан қарсы алу) — 25 000 ₸</label>
+        <label><input type="checkbox" class="extra-service" value="insurance"> Сақтандыру полисі — 15 000 ₸</label>
+        <label><input type="checkbox" class="extra-service" value="guide"> Экскурсия гиді — 40 000 ₸</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="promoCode">Промокод (Бар болса енгізіңіз):</label>
+      <input type="text" id="promoCode" placeholder="Мысалы: SMART2026 (-5000 ₸)">
+    </div>
+
+    <div class="form-group">
+      <label>Төлем әдісі:</label>
+      <div class="radio-group">
+        <label><input type="radio" name="paymentMethod" value="Kaspi / Halyk Card" checked> Банк картасы (Kaspi / Halyk)</label>
+        <label><input type="radio" name="paymentMethod" value="Apple / Google Pay"> Apple Pay / Google Pay</label>
+        <label><input type="radio" name="paymentMethod" value="Офисте төлеу"> Келген кезде / Офисте төлеу</label>
+      </div>
+    </div>
+
+    <!-- Observer панельдері -->
+    <div class="result-box">
+      <div id="summaryPanel"></div>
+      <div class="currency-row">
+        <span><b>Басқа валютада:</b></span>
+        <select id="currency">
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="RUB">RUB</option>
+        </select>
+        <b id="currencyValue">—</b>
+        <span style="color:#666;font-size:12px;">(демо-бағам)</span>
+      </div>
+    </div>
+
+    <button id="bookBtn">Брондауды рәсімдеуге көшу</button>
+
+    <div class="patterns-note">
+      <b>Бұл жобадағы 6 GoF паттерні:</b> Builder, Singleton, Facade, Decorator, Strategy, Observer.
+    </div>
+  </div>
+
+  <script>
+    /* ======================== UTILITIES ======================== */
+    class Utils {
+      static todayLocal() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+      static escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[m]);
+      }
+      static formatMoney(num) {
+        return Math.round(num).toLocaleString('ru-RU');
+      }
+    }
+
+    const TOURS = [
+      { id: 'paris', name: 'Франция — Париж', desc: 'Эйфель мұнарасы, Лувр мұражайы', price: 450000, color: '#2980b9', img: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=400' },
+      { id: 'rome', name: 'Италия — Рим', desc: 'Колизей және Ватикан көрінісі', price: 420000, color: '#d35400', img: 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=400' },
+      { id: 'antalya', name: 'Түркия — Анталия', desc: 'Жерорта теңізі, барлығы қосылған демалыс', price: 350000, color: '#16a085', img: 'https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?w=400' },
+      { id: 'phuquoc', name: 'Вьетнам — Фукуок', desc: 'Тропиктік аралдар мен жағажайлар', price: 380000, color: '#27ae60', img: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=400' }
+    ];
+
+    /* ======================== 1. SINGLETON ======================== */
+    class BookingRepository {
+      static #instance = null;
+      static #DRAFT_KEY = 'smartTravelDraft';
+      static #HISTORY_KEY = 'smartTravelHistory';
+
+      constructor() {
+        if (BookingRepository.#instance) {
+          throw new Error('Use BookingRepository.getInstance()');
+        }
+      }
+      static getInstance() {
+        if (!BookingRepository.#instance) {
+          BookingRepository.#instance = new BookingRepository();
+        }
+        return BookingRepository.#instance;
+      }
+      saveDraft(selection) {
+        localStorage.setItem(BookingRepository.#DRAFT_KEY, JSON.stringify(selection));
+      }
+      getDraft() {
+        return JSON.parse(localStorage.getItem(BookingRepository.#DRAFT_KEY) || 'null');
+      }
+      clearDraft() {
+        localStorage.removeItem(BookingRepository.#DRAFT_KEY);
+      }
+      getAll() {
+        return JSON.parse(localStorage.getItem(BookingRepository.#HISTORY_KEY) || '[]');
+      }
+      save(booking) {
+        const list = this.getAll();
+        list.push(booking);
+        localStorage.setItem(BookingRepository.#HISTORY_KEY, JSON.stringify(list));
+      }
+    }
+
+    /* ======================== 2. DECORATOR ======================== */
+    class PriceComponent {
+      getCost() { throw new Error('Implement getCost()'); }
+      getLines() { throw new Error('Implement getLines()'); }
+    }
+    class BaseTourPrice extends PriceComponent {
+      constructor(tour, travelers) {
+        super();
+        this.tour = tour;
+        this.travelers = travelers;
+      }
+      getCost() { return this.tour.price * this.travelers; }
+      getLines() { return [`${this.tour.name} × ${this.travelers} адам`]; }
+    }
+    class ServiceDecorator extends PriceComponent {
+      constructor(wrapped) {
+        super();
+        this.wrapped = wrapped;
+      }
+      getCost() { return this.wrapped.getCost(); }
+      getLines() { return this.wrapped.getLines(); }
+    }
+    class TransferDecorator extends ServiceDecorator {
+      getCost() { return super.getCost() + 25000; }
+      getLines() { return [...super.getLines(), 'VIP трансфер (+25 000 ₸)']; }
+    }
+    class InsuranceDecorator extends ServiceDecorator {
+      getCost() { return super.getCost() + 15000; }
+      getLines() { return [...super.getLines(), 'Сақтандыру (+15 000 ₸)']; }
+    }
+    class GuideDecorator extends ServiceDecorator {
+      getCost() { return super.getCost() + 40000; }
+      getLines() { return [...super.getLines(), 'Экскурсия гиді (+40 000 ₸)']; }
+    }
+
+    /* ======================== 3. STRATEGY ======================== */
+    class DiscountStrategy {
+      constructor(key, label) { this.key = key; this.label = label; }
+      isApplicable(ctx) { return true; }
+      calculate(amount, ctx) { return 0; }
+    }
+    class NoDiscount extends DiscountStrategy {
+      constructor() { super('none', 'Жеңілдік жоқ'); }
+    }
+    class VipDiscount extends DiscountStrategy {
+      constructor() { super('vip', 'VIP клиент (-10%)'); }
+      calculate(amount) { return amount * 0.10; }
+    }
+    class SeasonalDiscount extends DiscountStrategy {
+      constructor() { super('seasonal', 'Маусымдық (-5%)'); }
+      calculate(amount) { return amount * 0.05; }
+    }
+    class GroupDiscount extends DiscountStrategy {
+      constructor() { super('group', 'Топтық (-12%, 5+ адам)'); }
+      isApplicable(ctx) { return ctx.travelers >= 5; }
+      calculate(amount, ctx) { return this.isApplicable(ctx) ? amount * 0.12 : 0; }
+    }
+    class PriceCalculator {
+      constructor(strategy) { this.strategy = strategy; }
+      setStrategy(strategy) { this.strategy = strategy; }
+      discountFor(amount, ctx) { return this.strategy.calculate(amount, ctx); }
+    }
+
+    /* ======================== 4. OBSERVER ======================== */
+    class Subject {
+      constructor() { this.observers = new Set(); }
+      attach(o) { this.observers.add(o); }
+      detach(o) { this.observers.delete(o); }
+      notify(data) { this.observers.forEach(o => o.update(data)); }
+    }
+    class QuoteSubject extends Subject {
+      constructor() { super(); this.quote = null; }
+      setQuote(q) { this.quote = q; this.notify(q); }
+    }
+    class SummaryPanel {
+      constructor(el) { this.el = el; }
+      update(q) {
+        this.el.innerHTML = `
+          <p><b>Таңдалған бағыт:</b> ${Utils.escapeHtml(q.tourName)}</p>
+          <p><b>Сапар күні:</b> ${Utils.escapeHtml(q.date || 'Таңдалмады')}</p>
+          <p><b>Қолданылған жеңілдік:</b> ${Utils.escapeHtml(q.discountLabel)}</p>
+          <p><b>Қосымша қызметтер:</b> ${Utils.escapeHtml(q.extrasText)}</p>
+          <p><b>Төлем түрі:</b> ${Utils.escapeHtml(q.payment)}</p>
+          <p class="total">Жалпы бағасы: ${Utils.formatMoney(q.finalPrice)} ₸</p>
+        `;
+      }
+    }
+    class CurrencyPanel {
+      constructor(el, selectEl) {
+        this.el = el;
+        this.selectEl = selectEl;
+        this.rates = { USD: 500, EUR: 540, RUB: 5.2 };
+      }
+      update(q) {
+        const cur = this.selectEl.value;
+        const converted = q.finalPrice / this.rates[cur];
+        this.el.textContent = `${converted.toFixed(2)} ${cur}`;
+      }
+    }
+
+    / 5. BUILDER /
+    class BookingBuilder {
+      constructor() { this.reset(); }
+      reset() { this.props = { services: [] }; return this; }
+      forTour(tour) { this.props.tourId = tour.id; this.props.tourName = tour.name; return this; }
+      onDate(date) { this.props.date = date; return this; }
+      withTravelers(n) { this.props.travelers = n; return this; }
+      addService(key) { this.props.services.push(key); return this; }
+      withPayment(method) { this.props.payment = method; return this; }
+      withDiscount(key, label) { this.props.discountKey = key; this.props.discountLabel = label; return this; }
+      withPromo(code) { this.props.promo = code; return this; }
+      withPrice(price) { this.props.price = price; return this; }
+      build() {
+        if (!this.props.tourId || !this.props.date || !this.props.travelers) {
+          throw new Error('Міндетті өрістер толтырылмаған');
+        }
+        return { ...this.props };
+      }
+    }
+    class BookingDirector {
+      constructor(builder) { this.builder = builder; }
+      buildDraft(selection, quote) {
+        this.builder.reset()
+          .forTour(quote.tour)
+          .onDate(selection.date)
+          .withTravelers(selection.travelers)
+          .withPayment(selection.payment)
+          .withDiscount(selection.discountKey, quote.discountLabel)
+          .withPromo(selection.promo)
+          .withPrice(quote.finalPrice);
+        selection.services.forEach(s => this.builder.addService(s));
+        return this.builder.build();
+      }
+    }
+
+    / 6. FACADE/
+    class SmartTravelFacade {
+      constructor() {
+        this.repo = BookingRepository.getInstance();
+        this.director = new BookingDirector(new BookingBuilder());
+        this.strategies = {
+          none: new NoDiscount(),
+          vip: new VipDiscount(),
+          seasonal: new SeasonalDiscount(),
+          group: new GroupDiscount()
+        };
+        this.calculator = new PriceCalculator(this.strategies.none);
+      }
+      validate(selection) {
+        const errors = {};
+        const today = Utils.todayLocal();
+        if (!selection.date || selection.date < today) {
+          errors.date = 'Күн бүгіннен немесе кейінгі күн болуы керек';
+        }
+        if (!Number.isInteger(selection.travelers) || selection.travelers < 1 || selection.travelers > 10) {
+          errors.travelers = '1 мен 10 аралығында бүтін сан енгізіңіз';
+        }
+        return errors;
+      }
+      quote(selection) {
+        const tour = TOURS.find(t => t.id === selection.tourId) || TOURS[0];
+        const safeTravelers = Math.max(1, Math.min(10, parseInt(selection.travelers, 10) || 1));
+
+        // Decorator: базалық бағаны қызметтермен орау
+        let priceObj = new BaseTourPrice(tour, safeTravelers);
+        const decoratorMap = {
+          transfer: TransferDecorator,
+          insurance: InsuranceDecorator,
+          guide: GuideDecorator
+        };
+        selection.services.forEach(s => {
+          if (decoratorMap[s]) priceObj = new decoratorMap[s](priceObj);
+        });
+
+        const baseAndExtras = priceObj.getCost();
+        const baseOnly = tour.price * safeTravelers;
+
+        // Strategy: жеңілдікті есептеу
+        const strategy = this.strategies[selection.discountKey] || this.strategies.none;
+        this.calculator.setStrategy(strategy);
+        const discountAmount = this.calculator.discountFor(baseOnly, { travelers: safeTravelers });
+        let discountLabel = strategy.label;
+        if (selection.discountKey === 'group' && safeTravelers < 5) {
+          discountLabel += ' — 5 адамнан кем, қолданылмады';
+        }
+
+        let finalPrice = baseAndExtras - discountAmount;
+        if (selection.promo.trim().toUpperCase() === 'SMART2026') {
+          finalPrice -= 5000;
+          discountLabel += ' + Промокод (-5 000 ₸)';
+        }
+        if (finalPrice < 0) finalPrice = 0;
+
+        const extraLabels = { transfer: 'VIP трансфер', insurance: 'Сақтандыру', guide: 'Экскурсия гиді' };
+        return {
+          tour,
+          tourName: tour.name,
+          date: selection.date,
+          payment: selection.payment,
+          discountLabel,
+          extrasText: selection.services.length ? selection.services.map(s => extraLabels[s]).join(', ') : 'Жоқ',
+          finalPrice
+        };
+      }
+      saveDraftAndContinue(selection) {
+        const errors = this.validate(selection);
+        if (Object.keys(errors).length) return { ok: false, errors };
+        const q = this.quote(selection);
+        const draft = this.director.buildDraft(selection, q);
+        this.repo.saveDraft(draft);
+        return { ok: true };
+      }
+    }
+
+    /* ======================== PAGE INIT ======================== */
+    const facade = new SmartTravelFacade();
+    const quoteSubject = new QuoteSubject();
+    const summaryPanel = new SummaryPanel(document.getElementById('summaryPanel'));
+    const currencyPanel = new CurrencyPanel(document.getElementById('currencyValue'), document.getElementById('currency'));
+    quoteSubject.attach(summaryPanel);
+    quoteSubject.attach(currencyPanel);
+
+    const selectDest = document.getElementById('destination');
+    const inputDate = document.getElementById('startDate');
+    const inputTravelers = document.getElementById('travelers');
+    const selectDiscount = document.getElementById('discountType');
+    const inputPromo = document.getElementById('promoCode');
+    const cardsContainer = document.getElementById('cards-container');
+
+    const today = Utils.todayLocal();
+    inputDate.min = today;
+    inputDate.value = today;
+
+    TOURS.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = `${t.name} (${Utils.formatMoney(t.price)} ₸)`;
+      selectDest.appendChild(opt);
+    });
+
+    cardsContainer.innerHTML = TOURS.map(t => `
+      <div class="card">
+        <div class="card-media" style="background:${t.color}">
+          <span>${Utils.escapeHtml(t.name.split(' — ')[0])}</span>
+          <img src="${t.img}" alt="${Utils.escapeHtml(t.name)}" onerror="this.style.display='none'">
+        </div>
+        <div class="card-body">
+          <h3>${Utils.escapeHtml(t.name)}</h3>
+          <p>${Utils.escapeHtml(t.desc)}</p>
+          <div class="price">${Utils.formatMoney(t.price)} ₸</div>
+        </div>
+      </div>
+    `).join('');
+
+    function getSelection() {
+      const services = Array.from(document.querySelectorAll('.extra-service:checked')).map(cb => cb.value);
+      const payment = document.querySelector('input[name="paymentMethod"]:checked').value;
+      return {
+        tourId: selectDest.value,
+        date: inputDate.value,
+        travelers: Number(inputTravelers.value),
+        discountKey: selectDiscount.value,
+        services,
+        promo: inputPromo.value,
+        payment
+      };
+    }
+
+    function updateQuote() {
+      const sel = getSelection();
+      const errs = facade.validate(sel);
+      document.getElementById('dateError').textContent = errs.date || '';
+      document.getElementById('travelersError').textContent = errs.travelers || '';
+      quoteSubject.setQuote(facade.quote(sel));
+    }
+
+    [selectDest, inputDate, inputTravelers, selectDiscount, inputPromo, document.getElementById('currency')]
+      .forEach(el => el.addEventListener('input', updateQuote));
+    document.querySelectorAll('.extra-service, input[name="paymentMethod"]')
+      .forEach(el => el.addEventListener('change', updateQuote));
+
+    document.getElementById('bookBtn').addEventListener('click', () => {
+      const res = facade.saveDraftAndContinue(getSelection());
+      if (!res.ok) {
+        document.getElementById('dateError').textContent = res.errors.date || '';
+        document.getElementById('travelersError').textContent = res.errors.travelers || '';
+        return;
+      }
+      window.location.href = 'booking.html';
+    });
+
+    updateQuote();
+  </script>
+</body>
+</html>
