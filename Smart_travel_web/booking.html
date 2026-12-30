@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Travel — Брондау және Электронды Ваучер</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background-color: #f0f4f8;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 680px;
+      margin: 20px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+    }
+    h1, h2 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    .summary-box {
+      background: #eef9f5;
+      padding: 18px 22px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      border-left: 5px solid #2ecc71;
+    }
+    .summary-box p {
+      margin: 7px 0;
+      font-size: 15px;
+      color: #333;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+      color: #34495e;
+    }
+    input {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+      font-size: 15px;
+    }
+    .btn-container {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    button {
+      flex: 1;
+      padding: 13px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .btn-confirm { background: #27ae60; color: white; }
+    .btn-confirm:hover { background: #219653; }
+    .btn-back { background: #95a5a6; color: white; }
+    .btn-back:hover { background: #7f8c8d; }
+    .btn-print { background: #2980b9; color: white; margin-top: 15px; width: 100%; }
+    .btn-print:hover { background: #1f6391; }
+
+    /* Электронды ваучер орналастырдык
+
+
+     */
+    #voucherModal {
+      display: none;
+      border: 2px dashed #27ae60;
+      background: #fafffc;
+      padding: 25px;
+      border-radius: 12px;
+      margin-top: 20px;
+      position: relative;
+    }
+    .voucher-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #27ae60;
+      padding-bottom: 10px;
+      margin-bottom: 15px;
+    }
+    .voucher-badge {
+      background: #27ae60;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .history-section {
+      margin-top: 35px;
+      border-top: 2px solid #eee;
+      padding-top: 20px;
+    }
+    .history-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 14px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn-delete {
+      background: #e74c3c;
+      color: white;
+      padding: 6px 12px;
+      font-size: 12px;
+      flex: initial;
+    }
+    .btn-delete:hover { background: #c0392b; }
+
+    /* Басып шығару кезінде артық батырмаларды жасыру */
+    @media print {
+      body * { visibility: hidden; }
+      #voucherModal, #voucherModal * { visibility: visible; }
+      #voucherModal {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        border: 2px solid #000;
+      }
+      .btn-print { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div id="bookingFormSection">
+      <h1>Брондауды рәсімдеу</h1>
+
+      <div class="summary-box" id="summaryBox"></div>
+
+      <div class="form-group">
+        <label for="fullName">Туристтің аты-жөні:</label>
+        <input type="text" id="fullName" placeholder="Мысалы: Арман Серіков" required>
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Байланыс телефоны:</label>
+        <input type="tel" id="phone" placeholder="+7 (700) 000-00-00" required>
+      </div>
+
+      <div class="btn-container">
+        <button class="btn-back" onclick="goBack()">← Артқа қайту</button>
+        <button class="btn-confirm" onclick="confirmBooking()">Брондауды растау ✓</button>
+      </div>
+    </div>
+
+    <!-- Расталғаннан кейін шығатын Электронды Ваучер -->
+    <div id="voucherModal">
+      <div class="voucher-header">
+        <h2 style="margin: 0; color: #27ae60;">🎫 SMART TRAVEL ВАУЧЕРІ</h2>
+        <span class="voucher-badge">РАСТАЛҒАН / PAID</span>
+      </div>
+      <div id="voucherContent"></div>
+      <button class="btn-print" onclick="window.print()">🖨️ Билетті басып шығару / PDF сақтау</button>
+      <button class="btn-back" style="width: 100%; margin-top: 10px;" onclick="goBack()">Басты бетке оралу</button>
+    </div>
+
+    <div class="history-section">
+      <h2>Сақталған брондар тарихы</h2>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const bookingData = JSON.parse(localStorage.getItem('smartTravelBooking'));
+    const summaryBox = document.getElementById('summaryBox');
+
+    if (bookingData) {
+      summaryBox.innerHTML = `
+        <p><b>Бағыт:</b> ${bookingData.dest} (${bookingData.duration})</p>
+        <p><b>Сапар күні:</b> ${bookingData.date} | <b>Саяхатшылар:</b> ${bookingData.travelers} адам</p>
+        <p><b>Қосымша қызметтер:</b> ${bookingData.extras}</p>
+        <p><b>Жеңілдік:</b> ${bookingData.discount}</p>
+        <p><b>Төлем түрі:</b> ${bookingData.payment}</p>
+        <p><b>Жалпы төлем:</b> <span style="color: #27ae60; font-weight: bold; font-size: 18px;">${bookingData.price}</span></p>
+      `;
+    } else {
+      document.getElementById('bookingFormSection').style.display = 'none';
+    }
+
+    function goBack() {
+      window.location.href = 'index.html';
+    }
+
+    function confirmBooking() {
+      const name = document.getElementById('fullName').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+
+      if (!name || !phone) {
+        alert('Аты-жөніңіз бен телефон номеріңізді толтырыңыз!');
+        return;
+      }
+
+      if (bookingData) {
+        const ticketId = 'ST-' + Math.floor(100000 + Math.random() * 900000);
+        const fullBookingRecord = {
+          id: ticketId,
+          ...bookingData,
+          name: name,
+          phone: phone,
+          time: new Date().toLocaleString()
+        };
+
+        let history = JSON.parse(localStorage.getItem('smartTravelHistory')) || [];
+        history.push(fullBookingRecord);
+        localStorage.setItem('smartTravelHistory', JSON.stringify(history));
+        localStorage.removeItem('smartTravelBooking');
+
+        // Форманы жасырып, Электронды билетті көрсету
+        document.getElementById('bookingFormSection').style.display = 'none';
+        const voucherModal = document.getElementById('voucherModal');
+        voucherModal.style.display = 'block';
+
+        document.getElementById('voucherContent').innerHTML = `
+          <p><b>Билет нөмірі:</b> #${ticketId}</p>
+          <p><b>Турист:</b> ${name} (${phone})</p>
+          <p><b>Бағыт және ұзақтығы:</b> ${bookingData.dest} — ${bookingData.duration}</p>
+          <p><b>Ұшу күні:</b> ${bookingData.date} | <b>Адам саны:</b> ${bookingData.travelers}</p>
+          <p><b>Қосылған қызметтер:</b> ${bookingData.extras}</p>
+          <p><b>Төлем әдісі:</b> ${bookingData.payment}</p>
+          <hr style="border: 0; border-top: 1px solid #ddd; margin: 12px 0;">
+          <p style="font-size: 18px;"><b>Төленген сома:</b> <span style="color: #27ae60; font-weight: bold;">${bookingData.price}</span></p>
+        `;
+
+        loadHistory();
+      }
+    }
+
+    function deleteHistoryItem(index) {
+      let history = JSON.parse(localStorage.getItem('smartTravelHistory')) || [];
+      history.splice(index, 1);
+      localStorage.setItem('smartTravelHistory', JSON.stringify(history));
+      loadHistory();
+    }
+
+    function loadHistory() {
+      const historyList = document.getElementById('historyList');
+      const history = JSON.parse(localStorage.getItem('smartTravelHistory')) || [];
+
+      if (history.length === 0) {
+        historyList.innerHTML = `<p style="color: #777; text-align: center;">Әзірге сақталған брондар жоқ.</p>`;
+        return;
+      }
+
+      historyList.innerHTML = history.map((item, index) => `
+        <div class="history-item">
+          <div>
+            <p style="margin: 0 0 4px 0;"><b>#${item.id || (index + 1)} — ${item.dest}</b> (${item.duration || '7 күн'}, ${item.date})</p>
+            <p style="margin: 0; color: #555; font-size: 13px;">Турист: ${item.name} | Сомасы: <b style="color: #27ae60;">${item.price}</b></p>
+          </div>
+          <button class="btn-delete" onclick="deleteHistoryItem(${index})">Жою ✕</button>
+        </div>
+      `).join('');
+    }
+
+    loadHistory();
+  </script>
+
+</body>
+</html>

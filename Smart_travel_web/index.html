@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Travel - Саяхат Агенттігі</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background-color: #f0f4f8;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      background: white;
+      padding: 25px 30px;
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+    }
+    /* Жоғарғы панель: Тақырып және Валюта */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 2px solid #f0f4f8;
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+    }
+    .top-bar h1 {
+      margin: 0;
+      color: #2c3e50;
+      font-size: 24px;
+    }
+    .currency-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #eef9f5;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #bce8d8;
+    }
+    .currency-box select {
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: 1px solid #2ecc71;
+      font-weight: bold;
+      color: #27ae60;
+      cursor: pointer;
+    }
+    /* Іздеу жолағы */
+    .search-bar {
+      margin-bottom: 20px;
+    }
+    .search-bar input {
+      width: 100%;
+      padding: 12px 15px;
+      border: 1px solid #d1d8e0;
+      border-radius: 8px;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+    .search-bar input:focus {
+      outline: none;
+      border-color: #3498db;
+      box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+    }
+    /* Тур карточкалары */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 25px;
+    }
+    .card {
+      border: 2px solid #e1e8ed;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+    }
+    .card.active {
+      border-color: #2ecc71;
+      background-color: #f6fffb;
+      box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.2);
+    }
+    .card img {
+      width: 100%;
+      height: 135px;
+      object-fit: cover;
+    }
+    .card-body {
+      padding: 14px;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card h3 {
+      margin: 0 0 6px 0;
+      color: #2c3e50;
+      font-size: 16px;
+    }
+    .card p {
+      font-size: 13px;
+      color: #666;
+      margin: 0;
+    }
+    .price {
+      font-weight: bold;
+      color: #e67e22;
+      margin-top: 10px;
+      font-size: 15px;
+    }
+    /* Форма элементтері */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+      color: #34495e;
+      font-size: 14px;
+    }
+    select, input[type="date"], input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-sizing: border-box;
+      font-size: 14px;
+    }
+    .checkbox-group, .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .checkbox-group label, .radio-group label {
+      font-weight: normal;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      margin: 0;
+    }
+    .result-box {
+      background: #eef9f5;
+      padding: 18px;
+      border-radius: 8px;
+      margin-top: 20px;
+      border-left: 5px solid #2ecc71;
+    }
+    .result-box p {
+      margin: 6px 0;
+      font-size: 15px;
+    }
+    .total {
+      font-size: 22px;
+      font-weight: bold;
+      color: #27ae60;
+      margin-top: 10px !important;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      background: #3498db;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 15px;
+      font-weight: bold;
+      transition: background 0.2s;
+    }
+    button:hover { background: #2980b9; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Жоғарғы панель -->
+    <div class="top-bar">
+      <h1>✈️ Smart Travel — Тур Таңдау</h1>
+      <div class="currency-box">
+        <span>Валюта:</span>
+        <select id="currencySelect">
+          <option value="KZT">KZT (₸)</option>
+          <option value="USD">USD ($)</option>
+          <option value="EUR">EUR (€)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Іздеу жолағы -->
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="🔍 Елді немесе қаланы іздеу (мысалы: Париж, Түркия, Рим)...">
+    </div>
+
+    <!-- Тур карточкалары (Басуға болады) -->
+    <div class="cards" id="cards-container"></div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="destination">Таңдалған бағыт:</label>
+        <select id="destination"></select>
+      </div>
+
+      <div class="form-group">
+        <label for="duration">Тур ұзақтығы (Күн саны):</label>
+        <select id="duration">
+          <option value="1">7 күн / 6 түн (Стандарт)</option>
+          <option value="0.8">5 күн / 4 түн (-20%)</option>
+          <option value="1.35">10 күн / 9 түн (+35%)</option>
+          <option value="1.8">14 күн / 13 түн (+80%)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="startDate">Басталатын күні:</label>
+        <input type="date" id="startDate">
+      </div>
+
+      <div class="form-group">
+        <label for="travelers">Саяхатшылар саны (Адам):</label>
+        <input type="number" id="travelers" value="1" min="1" max="10">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="discountType">Жеңілдік санаты:</label>
+        <select id="discountType">
+          <option value="none">Жеңілдік жоқ</option>
+          <option value="vip">VIP клиент (-10%)</option>
+          <option value="seasonal">Маусымдық жеңілдік (-5%)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="promoCode">Промокод:</label>
+        <input type="text" id="promoCode" placeholder="Мысалы: SMART2026 (-5000 ₸)">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Қосымша қызметтер:</label>
+        <div class="checkbox-group">
+          <label><input type="checkbox" class="extra-service" value="25000"> VIP трансфер — <span class="extra-price" data-kzt="25000">25 000 ₸</span></label>
+          <label><input type="checkbox" class="extra-service" value="15000"> Сақтандыру полисі — <span class="extra-price" data-kzt="15000">15 000 ₸</span></label>
+          <label><input type="checkbox" class="extra-service" value="40000"> Жеке гид — <span class="extra-price" data-kzt="40000">40 000 ₸</span></label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Төлем әдісі:</label>
+        <div class="radio-group">
+          <label><input type="radio" name="paymentMethod" value="Kaspi / Halyk Card" checked> Банк картасы (Kaspi / Halyk)</label>
+          <label><input type="radio" name="paymentMethod" value="Apple / Google Pay"> Apple Pay / Google Pay</label>
+          <label><input type="radio" name="paymentMethod" value="Кеңседе төлеу"> Келген кезде / Кеңседе төлеу</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-box">
+      <p><b>Таңдалған бағыт:</b> <span id="resDest">Франция — Париж</span> (<span id="resDuration">7 күн</span>)</p>
+      <p><b>Сапар күні:</b> <span id="resDate">Таңдалмады</span> | <b>Адам саны:</b> <span id="resPeople">1</span></p>
+      <p><b>Қосымша қызметтер:</b> <span id="resExtras">Жоқ</span></p>
+      <p><b>Жеңілдік / Промокод:</b> <span id="resDiscount">Жоқ</span></p>
+      <p><b>Төлем түрі:</b> <span id="resPayment">Kaspi / Halyk Card</span></p>
+      <p class="total">Жалпы бағасы: <span id="resPrice">0 ₸</span></p>
+    </div>
+
+    <button id="bookBtn">Брондауды рәсімдеуге көшу ➔</button>
+  </div>
+
+  <script>
+    // 1. FACTORY PATTERN қолдандық
+    class TourFactory {
+      static createTour(id, name, desc, priceKZT, img) {
+        return { id, name, desc, priceKZT, img };
+      }
+    }
+
+    const toursData = [
+      TourFactory.createTour(0, "Франция — Париж", "Эйфель мұнарасы, Лувр мұражайы", 450000, "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=400"),
+      TourFactory.createTour(1, "Италия — Рим", "Колизей және Ватикан көрінісі", 420000, "https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=400"),
+      TourFactory.createTour(2, "Түркия — Анталия", "Жерорта теңізі, All Inclusive демалыс", 350000, "https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?w=400"),
+      TourFactory.createTour(3, "Вьетнам — Фукуок", "Тропиктік аралдар мен ақ жағажайлар", 380000, "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=400")
+    ];
+
+    // 2. ADAPTER PATTERN влюталарды шығару
+    class CurrencyAdapter {
+      constructor() {
+        this.rates = { KZT: 1, USD: 0.0020, EUR: 0.00185 }; // Шамамен бағам
+        this.symbols = { KZT: '₸', USD: '$', EUR: '€' };
+        this.current = 'KZT';
+      }
+      setCurrency(curr) {
+        this.current = curr;
+      }
+      format(amountKZT) {
+        const converted = amountKZT * this.rates[this.current];
+        const symbol = this.symbols[this.current];
+        if (this.current === 'KZT') {
+          return `${Math.round(converted).toLocaleString('ru-RU')} ${symbol}`;
+        }
+        return `${symbol}${converted.toFixed(2)}`;
+      }
+    }
+
+    // 3. STRATEGY PATTERN: Жеңілдіктер ұйымдастырдық
+    const DiscountStrategies = {
+      none: (price) => price,
+      vip: (price) => price * 0.90,
+      seasonal: (price) => price * 0.95
+    };
+
+    class SmartTravelApp {
+      constructor() {
+        this.currency = new CurrencyAdapter();
+        this.selectedTourId = 0;
+        this.initDOM();
+        this.initEvents();
+        this.renderTours();
+        this.calculateTotal();
+      }
+
+      initDOM() {
+        this.selectDest = document.getElementById('destination');
+        this.selectDuration = document.getElementById('duration');
+        this.inputDate = document.getElementById('startDate');
+        this.inputTravelers = document.getElementById('travelers');
+        this.selectDiscount = document.getElementById('discountType');
+        this.inputPromo = document.getElementById('promoCode');
+        this.currencySelect = document.getElementById('currencySelect');
+        this.searchInput = document.getElementById('searchInput');
+        this.cardsContainer = document.getElementById('cards-container');
+        this.btnBook = document.getElementById('bookBtn');
+        this.extraCheckboxes = document.querySelectorAll('.extra-service');
+
+        const today = new Date().toISOString().split('T')[0];
+        this.inputDate.min = today;
+        this.inputDate.value = today;
+
+        this.updateSelectOptions();
+      }
+
+      updateSelectOptions() {
+        const prevVal = this.selectDest.value || 0;
+        this.selectDest.innerHTML = '';
+        toursData.forEach((tour) => {
+          const opt = document.createElement('option');
+          opt.value = tour.id;
+          opt.textContent = `${tour.name} (${this.currency.format(tour.priceKZT)})`;
+          this.selectDest.appendChild(opt);
+        });
+        this.selectDest.value = prevVal;
+
+        // Қосымша қызметтердің бағасын валютаға сай өзгерттік
+        document.querySelectorAll('.extra-price').forEach(span => {
+          const kzt = parseInt(span.getAttribute('data-kzt'));
+          span.textContent = this.currency.format(kzt);
+        });
+      }
+
+      renderTours(filterText = '') {
+        const filtered = toursData.filter(t =>
+          t.name.toLowerCase().includes(filterText.toLowerCase()) ||
+          t.desc.toLowerCase().includes(filterText.toLowerCase())
+        );
+
+        if (filtered.length === 0) {
+          this.cardsContainer.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #777;">Сіздің сұранысыңыз бойынша тур табылмады.</p>`;
+          return;
+        }
+
+        this.cardsContainer.innerHTML = filtered.map(tour => `
+          <div class="card ${tour.id == this.selectedTourId ? 'active' : ''}" data-id="${tour.id}">
+            <img src="${tour.img}" alt="${tour.name}">
+            <div class="card-body">
+              <div>
+                <h3>${tour.name}</h3>
+                <p>${tour.desc}</p>
+              </div>
+              <div class="price">${this.currency.format(tour.priceKZT)}</div>
+            </div>
+          </div>
+        `).join('');
+
+        // Карточканы басқанда таңдау
+        document.querySelectorAll('.card').forEach(card => {
+          card.addEventListener('click', () => {
+            this.selectedTourId = parseInt(card.getAttribute('data-id'));
+            this.selectDest.value = this.selectedTourId;
+            this.renderTours(this.searchInput.value);
+            this.calculateTotal();
+          });
+        });
+      }
+
+      calculateTotal() {
+        const tour = toursData[this.selectedTourId];
+        const travelers = parseInt(this.inputTravelers.value) || 1;
+        const durationMultiplier = parseFloat(this.selectDuration.value);
+
+        // бағасы * адам саны * күні
+        let basePriceKZT = tour.priceKZT * travelers * durationMultiplier;
+
+        // Жеңілдіктер косу
+        const discountKey = this.selectDiscount.value;
+        const discountFn = DiscountStrategies[discountKey] || DiscountStrategies.none;
+        let finalPriceKZT = discountFn(basePriceKZT);
+
+        // Қосымша қызметтер
+        let extrasTotalKZT = 0;
+        let extrasNames = [];
+        this.extraCheckboxes.forEach(cb => {
+          if (cb.checked) {
+            extrasTotalKZT += parseInt(cb.value);
+            extrasNames.push(cb.parentElement.textContent.split(' — ')[0].trim());
+          }
+        });
+        finalPriceKZT += extrasTotalKZT;
+
+        // Промокод тексеру**********************************************
+        let promoText = this.inputPromo.value.trim().toUpperCase();
+        let hasPromo = false;
+        if (promoText === 'SMART2026') {
+          finalPriceKZT = Math.max(0, finalPriceKZT - 5000);
+          hasPromo = true;
+        }
+
+        const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+        const durationText = this.selectDuration.options[this.selectDuration.selectedIndex].text.split(' (')[0];
+        const formattedPrice = this.currency.format(finalPriceKZT);
+
+        // Экранды жаңарту
+        document.getElementById('resDest').textContent = tour.name;
+        document.getElementById('resDuration').textContent = durationText;
+        document.getElementById('resDate').textContent = this.inputDate.value || 'Таңдалмады';
+        document.getElementById('resPeople').textContent = `${travelers} адам`;
+        document.getElementById('resExtras').textContent = extrasNames.length > 0 ? extrasNames.join(', ') : 'Жоқ';
+        document.getElementById('resDiscount').textContent =
+          this.selectDiscount.options[this.selectDiscount.selectedIndex].text +
+          (hasPromo ? ` + Промокод (-${this.currency.format(5000)})` : '');
+        document.getElementById('resPayment').textContent = paymentMethod;
+        document.getElementById('resPrice').textContent = formattedPrice;
+
+        return {
+          dest: tour.name,
+          duration: durationText,
+          date: this.inputDate.value,
+          travelers: travelers,
+          discount: document.getElementById('resDiscount').textContent,
+          extras: extrasNames.join(', ') || 'Жоқ',
+          payment: paymentMethod,
+          price: formattedPrice
+        };
+      }
+
+      initEvents() {
+        const triggerCalc = () => this.calculateTotal();
+
+        this.selectDest.addEventListener('change', () => {
+          this.selectedTourId = parseInt(this.selectDest.value);
+          this.renderTours(this.searchInput.value);
+          triggerCalc();
+        });
+
+        this.currencySelect.addEventListener('change', () => {
+          this.currency.setCurrency(this.currencySelect.value);
+          this.updateSelectOptions();
+          this.renderTours(this.searchInput.value);
+          triggerCalc();
+        });
+
+        this.searchInput.addEventListener('input', () => {
+          this.renderTours(this.searchInput.value);
+        });
+
+        this.selectDuration.addEventListener('change', triggerCalc);
+        this.inputDate.addEventListener('change', triggerCalc);
+        this.inputTravelers.addEventListener('input', triggerCalc);
+        this.selectDiscount.addEventListener('change', triggerCalc);
+        this.inputPromo.addEventListener('input', triggerCalc);
+        this.extraCheckboxes.forEach(cb => cb.addEventListener('change', triggerCalc));
+        document.querySelectorAll('input[name="paymentMethod"]').forEach(rb => rb.addEventListener('change', triggerCalc));
+
+        this.btnBook.addEventListener('click', () => {
+          const bookingData = this.calculateTotal();
+          localStorage.setItem('smartTravelBooking', JSON.stringify(bookingData));
+          window.location.href = 'booking.html';
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { new SmartTravelApp(); });
+  </script>
+</body>
+</html>
